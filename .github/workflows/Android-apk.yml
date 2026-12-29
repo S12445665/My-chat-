@@ -1,3 +1,4 @@
+
 name: Build MY CHAT APK
 
 on:
@@ -25,8 +26,23 @@ jobs:
         with:
           channel: stable
 
+      - name: Create Android platform
+        run: flutter create --platforms=android --project-name my_chat .
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-CHAT-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
