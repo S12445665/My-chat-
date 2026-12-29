@@ -661,9 +661,9 @@ class _VideosPageState extends State<VideosPage> {
                   itemBuilder: (context, index) {
                     final video = videos[index];
                     return VideoCard(
-                      url: video['video_url'].toString(),
-                      caption: video['caption']?.toString() ?? '',
-                    );
+  videoUrl: video['video_url'].toString(),
+  caption: video['caption']?.toString() ?? '',
+);
                   },
                 ),
     );
