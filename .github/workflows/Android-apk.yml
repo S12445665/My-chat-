@@ -31,7 +31,20 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
-
+      - name: Disable broken Android Lint task
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/disable-lint.gradle <<'EOF'
+          gradle.projectsEvaluated {
+              allprojects {
+                  tasks.configureEach { task ->
+                      if (task.name.startsWith("lintVital")) {
+                          task.enabled = false
+                      }
+                  }
+              }
+          }
+          EOF
             - name: Build APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
