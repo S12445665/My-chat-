@@ -24,3 +24,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   
+  assets:
+    - assets/logo/my_chat_logo.png
