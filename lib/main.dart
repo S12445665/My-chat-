@@ -42,13 +42,9 @@ class ConfigErrorApp extends StatelessWidget {
       home: Scaffold(
         backgroundColor: black,
         body: Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'MY CHAT configuration is missing. Check GitHub Secrets.',
-              style: TextStyle(color: Colors.white),
-              textAlign: TextAlign.center,
-            ),
+          child: Text(
+            'Supabase configuration is missing.',
+            style: TextStyle(color: Colors.white),
           ),
         ),
       ),
@@ -66,8 +62,10 @@ class MyChatApp extends StatelessWidget {
       title: 'MY CHAT',
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: black,
+        primaryColor: green,
         colorScheme: const ColorScheme.dark(
           primary: green,
+          secondary: green,
           surface: panel,
         ),
         appBarTheme: const AppBarTheme(
@@ -79,6 +77,7 @@ class MyChatApp extends StatelessWidget {
           fillColor: panel,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
         ),
       ),
@@ -117,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
   bool signup = false;
   bool loading = false;
 
-  Future<void> submit() async {
+  Future<void> authenticate() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
       message('Enter email and password');
       return;
@@ -138,18 +137,16 @@ class _LoginPageState extends State<LoginPage> {
           password: password.text,
         );
       }
-    } on AuthException catch (e) {
-      message(e.message);
     } catch (e) {
-      message('Something went wrong: $e');
+      message('Authentication error: $e');
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  void message(String value) {
+  void message(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
+      SnackBar(content: Text(text)),
     );
   }
 
@@ -163,71 +160,67 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              Image.asset(
-                'assets/logo/my_chat_logo.png',
-                height: 100,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.chat,
-                  color: green,
-                  size: 80,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'MY CHAT',
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: green,
-                ),
-              ),
-              const SizedBox(height: 28),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: Icon(Icons.lock),
-                ),
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: loading ? null : submit,
-                  child: Text(
-                    loading
-                        ? 'Please wait...'
-                        : signup
-                            ? 'CREATE ACCOUNT'
-                            : 'LOGIN',
+      backgroundColor: black,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                const Icon(Icons.chat_bubble, color: green, size: 75),
+                const SizedBox(height: 12),
+                const Text(
+                  'MY CHAT',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: green,
                   ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => signup = !signup),
-                child: Text(
-                  signup
-                      ? 'Already have an account? Login'
-                      : 'Create a new account',
-                  style: const TextStyle(color: green),
+                const SizedBox(height: 35),
+                TextField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 15),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: Icon(Icons.lock),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed: loading ? null : authenticate,
+                    child: loading
+                        ? const CircularProgressIndicator(color: Colors.black)
+                        : Text(signup ? 'CREATE ACCOUNT' : 'LOGIN'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => signup = !signup),
+                  child: Text(
+                    signup
+                        ? 'Already have an account? Login'
+                        : 'Create a new account',
+                    style: const TextStyle(color: green),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -256,7 +249,7 @@ class _HomePageState extends State<HomePage> {
     'Add People',
     'Messages',
     'Videos',
-    'My Profile',
+    'Profile',
   ];
 
   @override
@@ -265,7 +258,10 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: Text(
           'MY CHAT • ${titles[selected]}',
-          style: const TextStyle(color: green),
+          style: const TextStyle(
+            color: green,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           IconButton(
@@ -276,22 +272,25 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: pages[selected],
+      body: IndexedStack(
+        index: selected,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: panel,
         indicatorColor: green.withValues(alpha: 0.2),
         selectedIndex: selected,
-        onDestinationSelected: (value) {
-          setState(() => selected = value);
+        onDestinationSelected: (index) {
+          setState(() => selected = index);
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.person_add),
+            icon: Icon(Icons.person_add_alt_1),
             label: 'People',
           ),
           NavigationDestination(
             icon: Icon(Icons.chat),
-            label: 'Chats',
+            label: 'Messages',
           ),
           NavigationDestination(
             icon: Icon(Icons.play_circle),
@@ -307,6 +306,8 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+// ADD PEOPLE
+
 class AddPeoplePage extends StatefulWidget {
   const AddPeoplePage({super.key});
 
@@ -319,16 +320,21 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
   List<Map<String, dynamic>> users = [];
   bool loading = false;
 
-  Future<void> findUsers() async {
-    if (search.text.trim().isEmpty) return;
+  Future<void> findPeople() async {
+    final q = search.text.trim();
+
+    if (q.isEmpty) {
+      setState(() => users = []);
+      return;
+    }
 
     setState(() => loading = true);
 
     try {
       final result = await db
           .from('profiles')
-          .select('id, username, full_name, avatar_url')
-          .ilike('username', '%${search.text.trim()}%')
+          .select()
+          .or('username.ilike.%$q%,email.ilike.%$q%')
           .neq('id', myId)
           .limit(30);
 
@@ -338,26 +344,27 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
         });
       }
     } catch (e) {
-      showMessage('Search failed: $e');
+      message('Search failed: $e');
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> sendRequest(String receiver) async {
+  Future<void> sendRequest(String userId) async {
     try {
       await db.from('friend_requests').insert({
-        'sender_id': myId,
-        'receiver_id': receiver,
+        'requester_id': myId,
+        'receiver_id': userId,
         'status': 'pending',
       });
-      showMessage('Friend request sent');
+
+      message('Friend request sent');
     } catch (e) {
-      showMessage('Could not send request: $e');
+      message('Could not send request: $e');
     }
   }
 
-  void showMessage(String text) {
+  void message(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
     );
@@ -377,13 +384,13 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
           padding: const EdgeInsets.all(12),
           child: TextField(
             controller: search,
-            onSubmitted: (_) => findUsers(),
+            onSubmitted: (_) => findPeople(),
             decoration: InputDecoration(
-              hintText: 'Search username',
+              hintText: 'Search by username or email',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.search, color: green),
-                onPressed: findUsers,
+                icon: const Icon(Icons.arrow_forward, color: green),
+                onPressed: findPeople,
               ),
             ),
           ),
@@ -391,29 +398,48 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
         if (loading)
           const CircularProgressIndicator(color: green),
         Expanded(
-          child: ListView.builder(
-            itemCount: users.length,
-            itemBuilder: (context, index) {
-              final user = users[index];
-              return ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: panel,
-                  child: Icon(Icons.person, color: green),
+          child: users.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Search for people to connect.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: users.length,
+                  itemBuilder: (context, index) {
+                    final user = users[index];
+
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: green,
+                        child: Icon(Icons.person, color: Colors.black),
+                      ),
+                      title: Text(
+                        user['username']?.toString() ?? 'User',
+                      ),
+                      subtitle: Text(
+                        user['email']?.toString() ?? '',
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          Icons.person_add,
+                          color: green,
+                        ),
+                        onPressed: () => sendRequest(
+                          user['id'].toString(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                title: Text(user['username']?.toString() ?? 'User'),
-                subtitle: Text(user['full_name']?.toString() ?? ''),
-                trailing: IconButton(
-                  icon: const Icon(Icons.person_add, color: green),
-                  onPressed: () => sendRequest(user['id'].toString()),
-                ),
-              );
-            },
-          ),
         ),
       ],
     );
   }
 }
+
+// MESSAGES
 
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
@@ -423,12 +449,12 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  Future<List<Map<String, dynamic>>> loadUsers() async {
+  Future<List<Map<String, dynamic>>> loadMessages() async {
     final result = await db
-        .from('profiles')
-        .select('id, username, full_name')
-        .neq('id', myId)
-        .order('username')
+        .from('messages')
+        .select()
+        .or('sender_id.eq.$myId,receiver_id.eq.$myId')
+        .order('created_at', ascending: false)
         .limit(100);
 
     return List<Map<String, dynamic>>.from(result);
@@ -437,7 +463,7 @@ class _MessagesPageState extends State<MessagesPage> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<Map<String, dynamic>>>(
-      future: loadUsers(),
+      future: loadMessages(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
@@ -449,38 +475,46 @@ class _MessagesPageState extends State<MessagesPage> {
           return Center(child: Text('Error: ${snapshot.error}'));
         }
 
-        final users = snapshot.data ?? [];
+        final messages = snapshot.data ?? [];
 
-        if (users.isEmpty) {
-          return const Center(child: Text('No users found yet'));
+        if (messages.isEmpty) {
+          return const Center(
+            child: Text(
+              'No messages yet. Find people to start chatting.',
+              textAlign: TextAlign.center,
+            ),
+          );
         }
 
-        return ListView.builder(
-          itemCount: users.length,
-          itemBuilder: (context, index) {
-            final user = users[index];
+        final contacts = <String>{};
+
+        for (final item in messages) {
+          final sender = item['sender_id'].toString();
+          final receiver = item['receiver_id'].toString();
+
+          contacts.add(sender == myId ? receiver : sender);
+        }
+
+        return ListView(
+          children: contacts.map((id) {
             return ListTile(
               leading: const CircleAvatar(
-                backgroundColor: panel,
-                child: Icon(Icons.person, color: green),
+                backgroundColor: green,
+                child: Icon(Icons.person, color: Colors.black),
               ),
-              title: Text(user['username']?.toString() ?? 'User'),
-              subtitle: Text(user['full_name']?.toString() ?? ''),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              title: Text('User ${id.substring(0, 6)}'),
+              subtitle: const Text('Open conversation'),
+              trailing: const Icon(Icons.arrow_forward, color: green),
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => ChatPage(
-                      receiverId: user['id'].toString(),
-                      receiverName:
-                          user['username']?.toString() ?? 'User',
-                    ),
+                    builder: (_) => ChatPage(receiverId: id),
                   ),
                 );
               },
             );
-          },
+          }).toList(),
         );
       },
     );
@@ -489,12 +523,10 @@ class _MessagesPageState extends State<MessagesPage> {
 
 class ChatPage extends StatefulWidget {
   final String receiverId;
-  final String receiverName;
 
   const ChatPage({
     super.key,
     required this.receiverId,
-    required this.receiverName,
   });
 
   @override
@@ -502,7 +534,8 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  final textController = TextEditingController();
+  final controller = TextEditingController();
+  bool sending = false;
 
   Future<List<Map<String, dynamic>>> loadMessages() async {
     final result = await db
@@ -518,8 +551,10 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> sendMessage() async {
-    final text = textController.text.trim();
-    if (text.isEmpty) return;
+    final text = controller.text.trim();
+    if (text.isEmpty || sending) return;
+
+    setState(() => sending = true);
 
     try {
       await db.from('messages').insert({
@@ -528,29 +563,32 @@ class _ChatPageState extends State<ChatPage> {
         'content': text,
       });
 
-      textController.clear();
-      if (mounted) setState(() {});
+      controller.clear();
+      setState(() {});
     } catch (e) {
       showMessage('Message failed: $e');
+    } finally {
+      if (mounted) setState(() => sending = false);
     }
   }
 
-  void showMessage(String value) {
+  void showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
+      SnackBar(content: Text(text)),
     );
   }
 
   @override
   void dispose() {
-    textController.dispose();
+    controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.receiverName)),
+      backgroundColor: black,
+      appBar: AppBar(title: const Text('Chat')),
       body: Column(
         children: [
           Expanded(
@@ -565,7 +603,9 @@ class _ChatPageState extends State<ChatPage> {
                 }
 
                 if (snapshot.hasError) {
-                  return Center(child: Text('${snapshot.error}'));
+                  return Center(
+                    child: Text('Error: ${snapshot.error}'),
+                  );
                 }
 
                 final messages = snapshot.data ?? [];
@@ -584,9 +624,10 @@ class _ChatPageState extends State<ChatPage> {
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         padding: const EdgeInsets.all(12),
+                        constraints: const BoxConstraints(maxWidth: 280),
                         decoration: BoxDecoration(
                           color: mine ? green : panel,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           item['content']?.toString() ?? '',
@@ -601,23 +642,25 @@ class _ChatPageState extends State<ChatPage> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: textController,
-                    decoration: const InputDecoration(
-                      hintText: 'Write a message...',
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      decoration: const InputDecoration(
+                        hintText: 'Write a message...',
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: sendMessage,
-                  icon: const Icon(Icons.send, color: green),
-                ),
-              ],
+                  IconButton(
+                    onPressed: sending ? null : sendMessage,
+                    icon: const Icon(Icons.send, color: green),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -625,6 +668,8 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 }
+
+// VIDEOS
 
 class VideosPage extends StatefulWidget {
   const VideosPage({super.key});
@@ -682,6 +727,7 @@ class _VideosPageState extends State<VideosPage> {
 
     try {
       final bytes = await File(file.path).readAsBytes();
+
       final path =
           '$myId/${DateTime.now().millisecondsSinceEpoch}_${file.name}';
 
@@ -694,7 +740,8 @@ class _VideosPageState extends State<VideosPage> {
         ),
       );
 
-      final videoUrl = db.storage.from('VIDEOS').getPublicUrl(path);
+      final videoUrl =
+          db.storage.from('VIDEOS').getPublicUrl(path);
 
       await db.from('videos').insert({
         'user_id': myId,
@@ -702,6 +749,7 @@ class _VideosPageState extends State<VideosPage> {
         'caption': caption,
       });
 
+      
       showMessage('Video posted');
       if (mounted) setState(() {});
     } catch (e) {
@@ -743,16 +791,12 @@ class _VideosPageState extends State<VideosPage> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
-              child: 
-
-              const CircularProgressIndicator(color: green),
+              child: CircularProgressIndicator(color: green),
             );
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Text('Error: ${snapshot.error}'),
-            );
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           final videos = snapshot.data ?? [];
@@ -770,7 +814,6 @@ class _VideosPageState extends State<VideosPage> {
             itemCount: videos.length,
             itemBuilder: (context, index) {
               final video = videos[index];
-
               return VideoCard(
                 videoUrl: video['video_url'].toString(),
                 caption: video['caption']?.toString() ?? '',
@@ -805,19 +848,14 @@ class _VideoCardState extends State<VideoCard> {
   @override
   void initState() {
     super.initState();
-
     controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.videoUrl),
     );
 
     controller.initialize().then((_) {
-      if (mounted) {
-        setState(() => ready = true);
-      }
+      if (mounted) setState(() => ready = true);
     }).catchError((_) {
-      if (mounted) {
-        setState(() => failed = true);
-      }
+      if (mounted) setState(() => failed = true);
     });
   }
 
@@ -839,47 +877,34 @@ class _VideoCardState extends State<VideoCard> {
             AspectRatio(
               aspectRatio: controller.value.aspectRatio > 0
                   ? controller.value.aspectRatio
-                  : 16 / 9,
-              child: VideoPlayer(controller),
+                  : 9 / 16,
+              child: GestureDetector(
+                onTap: () {
+                  if (controller.value.isPlaying) {
+                    controller.pause();
+                  } else {
+                    controller.play();
+                  }
+                  setState(() {});
+                },
+                child: VideoPlayer(controller),
+              ),
+            )
+          else if (failed)
+            const SizedBox(
+              height: 220,
+              child: Center(child: Text('Video could not be loaded')),
             )
           else
-            SizedBox(
+            const SizedBox(
               height: 220,
               child: Center(
-                child: failed
-                    ? const Text('Could not load video')
-                    : const CircularProgressIndicator(
-                        color: green,
-                      ),
+                child: CircularProgressIndicator(color: green),
               ),
             ),
-          Row(
-            children: [
-              IconButton(
-                icon: Icon(
-                  controller.value.isPlaying
-                      ? Icons.pause
-                      : Icons.play_arrow,
-                  color: green,
-                ),
-                onPressed: ready
-                    ? () {
-                        if (controller.value.isPlaying) {
-                          controller.pause();
-                        } else {
-                          controller.play();
-                        }
-                        setState(() {});
-                      }
-                    : null,
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(widget.caption),
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(widget.caption),
           ),
         ],
       ),
@@ -896,9 +921,6 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final username = TextEditingController();
-  final fullName = TextEditingController();
-  final bio = TextEditingController();
-
   bool loading = true;
   bool saving = false;
 
@@ -910,39 +932,25 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> loadProfile() async {
     try {
-      final user = db.auth.currentUser;
-      if (user == null) return;
-
       final result = await db
           .from('profiles')
           .select()
-          .eq('id', user.id)
+          .eq('id', myId)
           .maybeSingle();
 
       if (result != null) {
         username.text = result['username']?.toString() ?? '';
-        fullName.text = result['full_name']?.toString() ?? '';
-        bio.text = result['bio']?.toString() ?? '';
       }
     } catch (e) {
       showMessage('Profile loading failed: $e');
     } finally {
-      if (mounted) {
-        setState(() => loading = false);
-      }
+      if (mounted) setState(() => loading = false);
     }
   }
 
   Future<void> saveProfile() async {
-    final user = db.auth.currentUser;
-
-    if (user == null) {
-      showMessage('Please login first');
-      return;
-    }
-
     if (username.text.trim().isEmpty) {
-      showMessage('Username is required');
+      showMessage('Enter a username');
       return;
     }
 
@@ -950,19 +958,15 @@ class _ProfilePageState extends State<ProfilePage> {
 
     try {
       await db.from('profiles').upsert({
-        'id': user.id,
+        'id': myId,
         'username': username.text.trim(),
-        'full_name': fullName.text.trim(),
-        'bio': bio.text.trim(),
+        'email': db.auth.currentUser?.email,
       });
-
       showMessage('Profile saved');
     } catch (e) {
-      showMessage('Save failed: $e');
+      showMessage('Profile save failed: $e');
     } finally {
-      if (mounted) {
-        setState(() => saving = false);
-      }
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -975,8 +979,6 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void dispose() {
     username.dispose();
-    fullName.dispose();
-    bio.dispose();
     super.dispose();
   }
 
@@ -988,48 +990,42 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        const CircleAvatar(
-          radius: 48,
-          backgroundColor: panel,
-          child: Icon(
-            Icons.person,
-            color: green,
-            size: 55,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          const CircleAvatar(
+            radius: 48,
+            backgroundColor: green,
+            child: Icon(Icons.person, size: 55, color: Colors.black),
           ),
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: username,
-          decoration: const InputDecoration(
-            labelText: 'Username',
+          const SizedBox(height: 18),
+          Text(db.auth.currentUser?.email ?? ''),
+          const SizedBox(height: 25),
+          TextField(
+            controller: username,
+            decoration: const InputDecoration(
+              labelText: 'Username',
+              prefixIcon: Icon(Icons.person),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: fullName,
-          decoration: const InputDecoration(
-            labelText: 'Full name',
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: green,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: saving ? null : saveProfile,
+              child: saving
+                  ? const CircularProgressIndicator(color: Colors.black)
+                  : const Text('SAVE PROFILE'),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: bio,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Bio',
-          ),
-        ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          onPressed: saving ? null : saveProfile,
-          child: Text(
-            saving ? 'Saving...' : 'SAVE PROFILE',
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
