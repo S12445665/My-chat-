@@ -103,6 +103,8 @@ class AuthGate extends StatelessWidget {
   }
 }
 
+// LOGIN
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -113,6 +115,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController();
   final password = TextEditingController();
+
   bool signup = false;
   bool loading = false;
 
@@ -130,7 +133,8 @@ class _LoginPageState extends State<LoginPage> {
           email: email.text.trim(),
           password: password.text,
         );
-        message('Account created. Check your email if verification is required.');
+
+        message('Account created. Check your email.');
       } else {
         await db.auth.signInWithPassword(
           email: email.text.trim(),
@@ -167,7 +171,11 @@ class _LoginPageState extends State<LoginPage> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Icon(Icons.chat_bubble, color: green, size: 75),
+                const Icon(
+                  Icons.chat_bubble,
+                  color: green,
+                  size: 75,
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'MY CHAT',
@@ -206,12 +214,18 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     onPressed: loading ? null : authenticate,
                     child: loading
-                        ? const CircularProgressIndicator(color: Colors.black)
-                        : Text(signup ? 'CREATE ACCOUNT' : 'LOGIN'),
+                        ? const CircularProgressIndicator(
+                            color: Colors.black,
+                          )
+                        : Text(
+                            signup ? 'CREATE ACCOUNT' : 'LOGIN',
+                          ),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() => signup = !signup),
+                  onPressed: () {
+                    setState(() => signup = !signup);
+                  },
                   child: Text(
                     signup
                         ? 'Already have an account? Login'
@@ -228,6 +242,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
+// HOME
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -242,6 +258,7 @@ class _HomePageState extends State<HomePage> {
     AddPeoplePage(),
     MessagesPage(),
     VideosPage(),
+    AIPage(),
     ProfilePage(),
   ];
 
@@ -249,6 +266,7 @@ class _HomePageState extends State<HomePage> {
     'Add People',
     'Messages',
     'Videos',
+    'MY CHAT AI',
     'Profile',
   ];
 
@@ -297,6 +315,10 @@ class _HomePageState extends State<HomePage> {
             label: 'Videos',
           ),
           NavigationDestination(
+            icon: Icon(Icons.smart_toy),
+            label: 'AI',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.person),
             label: 'Profile',
           ),
@@ -317,6 +339,7 @@ class AddPeoplePage extends StatefulWidget {
 
 class _AddPeoplePageState extends State<AddPeoplePage> {
   final search = TextEditingController();
+
   List<Map<String, dynamic>> users = [];
   bool loading = false;
 
@@ -389,7 +412,10 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
               hintText: 'Search by username or email',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.arrow_forward, color: green),
+                icon: const Icon(
+                  Icons.arrow_forward,
+                  color: green,
+                ),
                 onPressed: findPeople,
               ),
             ),
@@ -400,10 +426,7 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
         Expanded(
           child: users.isEmpty
               ? const Center(
-                  child: Text(
-                    'Search for people to connect.',
-                    style: TextStyle(color: Colors.white70),
-                  ),
+                  child: Text('Search for people to connect.'),
                 )
               : ListView.builder(
                   itemCount: users.length,
@@ -413,7 +436,10 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                     return ListTile(
                       leading: const CircleAvatar(
                         backgroundColor: green,
-                        child: Icon(Icons.person, color: Colors.black),
+                        child: Icon(
+                          Icons.person,
+                          color: Colors.black,
+                        ),
                       ),
                       title: Text(
                         user['username']?.toString() ?? 'User',
@@ -426,9 +452,9 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                           Icons.person_add,
                           color: green,
                         ),
-                        onPressed: () => sendRequest(
-                          user['id'].toString(),
-                        ),
+                        onPressed: () {
+                          sendRequest(user['id'].toString());
+                        },
                       ),
                     );
                   },
@@ -504,7 +530,10 @@ class _MessagesPageState extends State<MessagesPage> {
               ),
               title: Text('User ${id.substring(0, 6)}'),
               subtitle: const Text('Open conversation'),
-              trailing: const Icon(Icons.arrow_forward, color: green),
+              trailing: const Icon(
+                Icons.arrow_forward,
+                color: green,
+              ),
               onTap: () {
                 Navigator.push(
                   context,
@@ -552,6 +581,7 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> sendMessage() async {
     final text = controller.text.trim();
+
     if (text.isEmpty || sending) return;
 
     setState(() => sending = true);
@@ -564,7 +594,8 @@ class _ChatPageState extends State<ChatPage> {
       });
 
       controller.clear();
-      setState(() {});
+
+      if (mounted) setState(() {});
     } catch (e) {
       showMessage('Message failed: $e');
     } finally {
@@ -624,7 +655,9 @@ class _ChatPageState extends State<ChatPage> {
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         padding: const EdgeInsets.all(12),
-                        constraints: const BoxConstraints(maxWidth: 280),
+                        constraints: const BoxConstraints(
+                          maxWidth: 280,
+                        ),
                         decoration: BoxDecoration(
                           color: mine ? green : panel,
                           borderRadius: BorderRadius.circular(14),
@@ -688,7 +721,7 @@ class _VideosPageState extends State<VideosPage> {
       source: ImageSource.gallery,
     );
 
-    if (file == null) return;
+    if (file == null || !mounted) return;
 
     final captionController = TextEditingController();
 
@@ -721,11 +754,12 @@ class _VideosPageState extends State<VideosPage> {
 
     captionController.dispose();
 
-    if (caption == null) return;
+    if (caption == null || !mounted) return;
 
     setState(() => uploading = true);
 
     try {
+     
       final bytes = await File(file.path).readAsBytes();
 
       final path =
@@ -749,8 +783,8 @@ class _VideosPageState extends State<VideosPage> {
         'caption': caption,
       });
 
-      
       showMessage('Video posted');
+
       if (mounted) setState(() {});
     } catch (e) {
       showMessage('Video upload failed: $e');
@@ -814,6 +848,7 @@ class _VideosPageState extends State<VideosPage> {
             itemCount: videos.length,
             itemBuilder: (context, index) {
               final video = videos[index];
+
               return VideoCard(
                 videoUrl: video['video_url'].toString(),
                 caption: video['caption']?.toString() ?? '',
@@ -848,6 +883,7 @@ class _VideoCardState extends State<VideoCard> {
   @override
   void initState() {
     super.initState();
+
     controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.videoUrl),
     );
@@ -893,7 +929,9 @@ class _VideoCardState extends State<VideoCard> {
           else if (failed)
             const SizedBox(
               height: 220,
-              child: Center(child: Text('Video could not be loaded')),
+              child: Center(
+                child: Text('Video could not be loaded'),
+              ),
             )
           else
             const SizedBox(
@@ -911,6 +949,217 @@ class _VideoCardState extends State<VideoCard> {
     );
   }
 }
+
+// MY CHAT AI
+
+class AIPage extends StatefulWidget {
+  const AIPage({super.key});
+
+  @override
+  State<AIPage> createState() => _AIPageState();
+}
+
+class _AIPageState extends State<AIPage> {
+  final controller = TextEditingController();
+  final List<Map<String, String>> chats = [];
+  bool loading = false;
+
+  Future<void> sendMessage() async {
+    final text = controller.text.trim();
+
+    if (text.isEmpty || loading) return;
+
+    controller.clear();
+
+    setState(() {
+      chats.add({
+        'role': 'user',
+        'content': text,
+      });
+      loading = true;
+    });
+
+    try {
+      final history = chats
+          .map((item) => {
+                'role': item['role'],
+                'content': item['content'],
+              })
+          .toList();
+
+      final response = await db.functions.invoke(
+        'my-chat-ai',
+        body: {
+          'message': text,
+          'history': history,
+        },
+      );
+
+      if (response.status != 200) {
+        throw Exception('AI service returned an error');
+      }
+
+      final data = response.data;
+
+      if (data is! Map || data['reply'] == null) {
+        throw Exception('Invalid AI response');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        chats.add({
+          'role': 'assistant',
+          'content': data['reply'].toString(),
+        });
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        chats.add({
+          'role': 'assistant',
+          'content': 'AI connection failed. Please try again.',
+        });
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('AI error: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  void clearChat() {
+    setState(() => chats.clear());
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: black,
+      appBar: AppBar(
+        title: const Text(
+          'MY CHAT AI',
+          style: TextStyle(
+            color: green,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: chats.isEmpty || loading ? null : clearChat,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (chats.isEmpty)
+            const Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.smart_toy,
+                      size: 75,
+                      color: green,
+                    ),
+                    SizedBox(height: 18),
+                    Text(
+                      'Welcome to MY CHAT AI',
+                      style: TextStyle(
+                        color: green,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Ask questions, write messages and translate.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: chats.length,
+                itemBuilder: (context, index) {
+                  final item = chats[index];
+                  final mine = item['role'] == 'user';
+
+                  return Align(
+                    alignment: mine
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.all(13),
+                      constraints: const BoxConstraints(maxWidth: 290),
+                      decoration: BoxDecoration(
+                        color: mine ? green : panel,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Text(
+                        item['content'] ?? '',
+                        style: TextStyle(
+                          color: mine ? Colors.black : Colors.white,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: CircularProgressIndicator(color: green),
+            ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => sendMessage(),
+                      decoration: const InputDecoration(
+                        hintText: 'Ask MY CHAT AI...',
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: loading ? null : sendMessage,
+                    icon: const Icon(Icons.send, color: green),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// PROFILE
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -962,6 +1211,7 @@ class _ProfilePageState extends State<ProfilePage> {
         'username': username.text.trim(),
         'email': db.auth.currentUser?.email,
       });
+
       showMessage('Profile saved');
     } catch (e) {
       showMessage('Profile save failed: $e');
@@ -997,7 +1247,11 @@ class _ProfilePageState extends State<ProfilePage> {
           const CircleAvatar(
             radius: 48,
             backgroundColor: green,
-            child: Icon(Icons.person, size: 55, color: Colors.black),
+            child: Icon(
+              Icons.person,
+              size: 55,
+              color: Colors.black,
+            ),
           ),
           const SizedBox(height: 18),
           Text(db.auth.currentUser?.email ?? ''),
@@ -1020,7 +1274,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               onPressed: saving ? null : saveProfile,
               child: saving
-                  ? const CircularProgressIndicator(color: Colors.black)
+                  ? const CircularProgressIndicator(
+                      color: Colors.black,
+                    )
                   : const Text('SAVE PROFILE'),
             ),
           ),
